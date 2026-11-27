@@ -49,6 +49,7 @@ WORKDIR /app
 # Override Django admin menu
 COPY ./change_list.html /usr/local/lib/python3.10/site-packages/django_admin_kubi/templates/admin/import_export/
 COPY ./menu.html /usr/local/lib/python3.10/site-packages/django_admin_kubi/templates/admin/
+COPY ./options.py /usr/local/lib/python3.10/site-packages/django/contrib/admin/
 
 # Set environment variables to optimize Python
 ENV PYTHONDONTWRITEBYTECODE=1
