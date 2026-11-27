@@ -14,6 +14,10 @@ import inspect
 
 @receiver(post_save, sender=Replay, dispatch_uid="webhooks_signal_save")
 def send_discord_webhook_save(sender, instance: Replay, created, **kwargs):
+    # replay was not saved due to an error
+    if instance.category.region == "Western":
+        return
+
     webhooks = Webhook.objects.filter(active=True, trigger_on_save=True)
     new_wr = False
 
@@ -70,9 +74,12 @@ def send_discord_webhook_save(sender, instance: Replay, created, **kwargs):
 
 @receiver(post_delete, sender=Replay, dispatch_uid="webhooks_signal_delete")
 def send_discord_webhook_delete(sender, instance: Replay, **kwargs):
+    # replay was not saved due to an error
+    if instance.category.region == "Western":
+        return
+
     webhooks = Webhook.objects.filter(active=True, trigger_on_delete=True)
 
-    import inspect
     for frame_record in inspect.stack():
         if frame_record[3] == "get_response":
             request = frame_record[0].f_locals["request"]

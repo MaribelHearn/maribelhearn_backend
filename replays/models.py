@@ -73,6 +73,7 @@ def replay_dir(instance, filename):
 def game_name(num):
     match num:
         case 'th06': return 'EoSD'
+        case 'th06nc': return 'EoSD:NC'
         case 'th07': return 'PCB'
         case 'th08': return 'IN'
         case 'th09': return 'PoFV'
@@ -195,7 +196,7 @@ class Category(models.Model):
 class Replay(models.Model):
     if os.path.exists("thrpy-parser/node_modules"):
         category = models.ForeignKey(
-            Category, blank=True, null=True, on_delete=models.CASCADE, related_name="replays", help_text="For NEW CLASSIC: please manually set the category!<br>If a replay file is included, the category will be set automatically."
+            Category, blank=True, null=True, on_delete=models.CASCADE, related_name="replays", help_text="If a replay file is included, the category will be set automatically."
         )
     else:
         category = models.ForeignKey(
@@ -287,6 +288,9 @@ def replay_post_save_handler(sender, instance, created, **kwargs):
 
     if os.path.exists("thrpy-parser/node_modules") and instance.category.shot.game.short_name != "EoSD-NC":
         res = subprocess.run(["node", "get_data.js", instance.replay.path], capture_output=True, text=True)
+        if res.stderr:
+            Replay.objects.filter(pk=instance.pk).delete()
+            return
         replay_data = json.loads(res.stdout)
 
         if instance.date is None:
