@@ -33,7 +33,7 @@ def replay_hash_code(player):
     return hash_code
 
 
-# returns 2nd character for the replay code to indicate IN FinalA/B, UFO summon and GFW full gold runs
+# returns 2nd character for the replay code to indicate IN FinalA/B, UFO summon, GFW full gold, and WBaWC no tokens
 def route_code(route):
     match route:
         case "FinalA":
@@ -44,6 +44,8 @@ def route_code(route):
             return "U"
         case "Gold":
             return "G"
+        case "NoToken":
+            return "T"
 
 
 def replay_dir(instance, filename):
