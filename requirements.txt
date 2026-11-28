@@ -44,6 +44,7 @@ mysqlclient==2.2.4
 packaging==24.0
 pillow==10.3.0
 prompt_toolkit==3.0.45
+protobuf==7.36.2
 pycodestyle==2.11.1
 python-dateutil==2.9.0.post0
 python-slugify==8.0.4
