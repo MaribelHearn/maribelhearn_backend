@@ -75,7 +75,7 @@ def replay_dir(instance, filename):
 def game_name(num):
     match num:
         case 'th06': return 'EoSD'
-        case 'th06nc': return 'EoSD:NC'
+        case 'th06nc': return 'EoSD-NC'
         case 'th07': return 'PCB'
         case 'th08': return 'IN'
         case 'th09': return 'PoFV'
