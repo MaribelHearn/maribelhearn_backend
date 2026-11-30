@@ -8,11 +8,32 @@ from django.conf import settings
 from django.core.cache import cache
 
 import os
+import sys
 import re
 import json
 import datetime
 import subprocess
+import shutil
 from pathlib import Path
+
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "proto"))
+from google.protobuf import json_format
+import parse_result_pb2
+import thdef_pb2 as thdef
+import th06_pb2 as th06
+import th07_pb2 as th07
+import th08_pb2 as th08
+import th10_pb2 as th10
+import th11_pb2 as th11
+import th12_pb2 as th12
+import th128_pb2 as th128
+import th13_pb2 as th13
+import th14_pb2 as th14
+import th15_pb2 as th15
+import th16_pb2 as th16
+import th17_pb2 as th17
+import th18_pb2 as th18
+import th20_pb2 as th20
 
 
 def to_base(num, b):
@@ -72,58 +93,91 @@ def replay_dir(instance, filename):
     return path
 
 
-def game_name(num):
-    match num:
-        case 'th06': return 'EoSD'
-        case 'th06nc': return 'EoSD-NC'
-        case 'th07': return 'PCB'
-        case 'th08': return 'IN'
-        case 'th09': return 'PoFV'
-        case 'th095': return 'StB'
-        case 'th10': return 'MoF'
-        case 'th11': return 'SA'
-        case 'th12': return 'UFO'
-        case 'th125': return 'DS'
-        case 'th128': return 'GFW'
-        case 'th13': return 'TD'
-        case 'th14': return 'DDC'
-        case 'th15': return 'LoLK'
-        case 'th16': return 'HSiFS'
-        case 'th17': return 'WBaWC'
-        case 'th18': return 'UM'
-        case 'th20': return 'FW'
+def game_name(msg):
+    match msg.game:
+        case thdef.GameId.TH06: return "EoSD-NC" if msg.version == th06.Version.VERSION_NEW_CLASSIC else "EoSD"
+        case thdef.GameId.TH07: return "PCB"
+        case thdef.GameId.TH08: return "IN"
+        case thdef.GameId.TH09: return "PoFV"
+        case thdef.GameId.TH095: return "StB"
+        case thdef.GameId.TH10: return "MoF"
+        case thdef.GameId.TH11: return "SA"
+        case thdef.GameId.TH12: return "UFO"
+        case thdef.GameId.TH125: return "DS"
+        case thdef.GameId.TH128: return "GFW"
+        case thdef.GameId.TH13: return "TD"
+        case thdef.GameId.TH14: return "DDC"
+        case thdef.GameId.TH15: return "LoLK"
+        case thdef.GameId.TH16: return "HSiFS"
+        case thdef.GameId.TH17: return "WBaWC"
+        case thdef.GameId.TH18: return "UM"
+        case thdef.GameId.TH20: return "FW"
+        case _: return ""
 
 
-def difficulty_name(num):
-    return ['Easy', 'Normal', 'Hard', 'Lunatic', 'Extra', 'Phantasm'][num]
+def difficulty_name(msg):
+    match msg.difficulty:
+        case thdef.Diffculty.EASY: return "Easy"
+        case thdef.Diffculty.NORMAL: return "Normal"
+        case thdef.Diffculty.HARD: return "Hard"
+        case thdef.Diffculty.LUNATIC: return "Lunatic"
+        case thdef.Diffculty.EXTRA: return "Extra"
+        case thdef.Diffculty.PHANTASM: return "Phantasm" if msg.game == thdef.GameId.TH07 else ""
+        case _: return ""
 
 
-def shot_name(game, data):
-    if game == 'GFW':
-        shot_id = int(data['route'])
-    else:
-        shot_id = int(data['shot'])
-
-    if game == 'UFO' or game == 'DDC':
-        shot_id = data['subshot'] + shot_id * 2
-
-    elif game == 'MoF' or game == 'SA' or game == 'WBaWC':
-        shot_id = data['subshot'] + shot_id * 3
-
-    elif game == 'HSiFS':
-        shot_id = data['season'] + shot_id * 4
-
-    elif game == 'FW':
-        shot_id = data['stones'][0] + shot_id * 8
-
+def shot_name(msg):
+    game = game_name(msg)
+    shot_id = msg.route if msg.game == thdef.GameId.TH128 else msg.shot
     shot = ShotType.objects.get(game__short_name=game, order=shot_id)
     return shot.name
 
 
-def route_name(game, category_type, data):
-    if game != 'IN' or category_type != 'LNN':
-        return ''
-    return 'FinalA' if data['route'] == 'A' else 'FinalB'
+def route_name(msg, category_type):
+    if msg.game != thdef.GameId.TH08 or category_type != "LNN":
+        return ""
+    match msg.final:
+        case th08.Final.FINAL_A: return "FinalA"
+        case th08.Final.FINAL_B: return "FinalB"
+        case _: return ""
+
+
+def validate_parse_result(msg):
+    """Validate a parse result message before passing it to the backend.
+    """
+    match msg.game:
+        case thdef.GameId.TH06:
+            if msg.version == th06.Version.VERSION_NEW_CLASSIC and msg.mode != th06.Mode.MODE_STANDARD:
+                return False
+    return True
+
+
+def get_parse_result(file):
+    """Retrieve the parse result message sent by thrpy.
+    Returns None when an error occurs or the replay is not supported.
+    """
+    res = subprocess.run(["thrpy", file], capture_output=True, text=True)
+    if res.stderr:
+        return None
+    resmsg = parse_result_pb2.ParseResult()
+    json_format.Parse(res.stdout.strip(), resmsg)
+    match resmsg.WhichOneof("result"):
+        case "result06": return resmsg.result06
+        case "result07": return resmsg.result07
+        case "result08": return resmsg.result08
+        case "result09": return resmsg.result09
+        case "result10": return resmsg.result10
+        case "result11": return resmsg.result11
+        case "result12": return resmsg.result12
+        case "result128": return resmsg.result128
+        case "result13": return resmsg.result13
+        case "result14": return resmsg.result14
+        case "result15": return resmsg.result15
+        case "result16": return resmsg.result16
+        case "result17": return resmsg.result17
+        case "result18": return resmsg.result18
+        case "result20": return resmsg.result20
+        case _: return None
 
 
 class Webhook(models.Model):
@@ -288,19 +342,18 @@ def replay_post_save_handler(sender, instance, created, **kwargs):
     if instance.replay == "":
         return
 
-    if os.path.exists("thrpy-parser/node_modules") and instance.category.shot.game.short_name != "EoSD-NC":
-        res = subprocess.run(["node", "get_data.js", instance.replay.path], capture_output=True, text=True)
-        if res.stderr:
+    if shutil.which("./thrpy") is not None:
+        msg = get_parse_result(instance.replay.path)
+        if msg is None or not validate_parse_result(msg):
             Replay.objects.filter(pk=instance.pk).delete()
             return
-        replay_data = json.loads(res.stdout)
 
         if instance.date is None:
-            instance.date = replay_data["date"]
+            instance.date = msg.timestamp.ToDatetime()
             Replay.objects.bulk_update([instance], ["date"])
 
         if instance.score == 0:
-            instance.score = int(replay_data["score"])
+            instance.score = msg.score
             Replay.objects.bulk_update([instance], ["score"])
 
         # if temporary category, assume LNN for LNN maintainers, otherwise assume Score
@@ -308,11 +361,11 @@ def replay_post_save_handler(sender, instance, created, **kwargs):
             groups = set(instance._current_user.groups.values_list("name", flat=True))
             is_lnn_maintainer = LNN_MAINTAINERS_GROUP in groups
             category_type = "LNN" if is_lnn_maintainer else "Score"
-            game = game_name(replay_data["game"])
-            diff = difficulty_name(replay_data["difficulty"])
-            shottype = shot_name(game, replay_data)
+            game = game_name(msg)
+            diff = difficulty_name(msg)
+            shottype = shot_name(msg)
             shot = ShotType.objects.get(game__short_name=game, name=shottype)
-            route = route_name(game, category_type, replay_data)
+            route = route_name(msg, category_type)
             instance.category = Category.objects.get(type=category_type, region=Category.Region.eastern, difficulty=diff, shot=shot, route=route)
             Replay.objects.bulk_update([instance], ["category"])
 
