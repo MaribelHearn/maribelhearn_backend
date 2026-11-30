@@ -8,6 +8,7 @@ from django.conf import settings
 from django.core.cache import cache
 
 import os
+import sys
 import re
 import json
 import datetime
@@ -15,7 +16,7 @@ import subprocess
 import shutil
 from pathlib import Path
 
-sys.path.insert(0, os.path.join(os.path.pardir, "proto"))
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "proto"))
 from google.protobuf import json_format
 import parse_result_pb2
 import thdef_pb2 as thdef
