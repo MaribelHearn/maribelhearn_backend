@@ -48,9 +48,7 @@ def route_code(route):
             return "T"
 
 
-def replay_dir(instance, filename):
-    if re.match('/_\d.rpy/', filename):
-        return
+def replay_dir(instance, created):
     if instance.category is None:
         return f"replays/tmp.rpy"
     if instance.category.type == "LNN":
@@ -62,7 +60,7 @@ def replay_dir(instance, filename):
             # replay_hash[-1] = route_code(instance.category.route)
         path = f"replays/lnn/{instance.player}/{instance.category.shot.game.code}{replay_hash}{instance.category.code}.rpy"
         rpy_id = 1
-        while (Path(settings.MEDIA_ROOT) /  path).is_file():
+        while (Path(settings.MEDIA_ROOT) /  path).is_file() and created:
             if rpy_id > 1:
                 path = path.replace("_" + str(rpy_id - 1), "")
             path = path.replace(".rpy", "_" + str(rpy_id) + ".rpy")
@@ -332,7 +330,7 @@ def replay_post_save_handler(sender, instance, created, **kwargs):
     
     # move the temporary replay to the correct path
     old_path = Path(instance.replay.path)
-    new_path = Path(replay_dir(instance, ""))
+    new_path = Path(replay_dir(instance, created))
     os.renames(old_path, Path(settings.MEDIA_ROOT) / new_path)
     instance.replay.name = str(new_path)
     Replay.objects.bulk_update([instance], ["replay"])
