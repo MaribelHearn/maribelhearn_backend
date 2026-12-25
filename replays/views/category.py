@@ -45,7 +45,7 @@ class CategoryFilter(FilterSet):
 
     ordering = OrderingFilter(
         fields=(
-            ("shot__game__short_name", "game"),
+            ("shot__game__number", "game"),
             ("shot__order", "shot"),
             ("region", "region"),
         ),
