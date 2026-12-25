@@ -11,9 +11,57 @@ from django_filters import (
 
 from rest_framework_extensions.cache.mixins import CacheResponseMixin
 
+from django.db.models import Case, When
+
 from ..serializers import CategorySerializer
 from ..models import Category
 from ..cache import ObjectKeyConstructor, ListKeyConstructor
+
+
+class DifficultyOrderingFilter(OrderingFilter):
+    """
+    Custom ordering filter that adds difficulty-based sorting.
+    Implements custom sorting logic for Category difficulty levels.
+    
+    Adds two new ordering options:
+    - 'difficulty' - Order by difficulty level (Easy, Normal, Hard, etc.)
+    - '-difficulty' - Reverse difficulty order
+    """
+    def __init__(self, *args, **kwargs):
+        """Initialize filter with custom sorting choices for difficulty"""
+        super().__init__(*args, **kwargs)
+        self.extra["choices"] += [
+            ("difficulty", "Difficulty"),
+            ("-difficulty", "Difficulty (descending)"),
+        ]
+
+    def get_ordering_value(self, param):
+        """
+        Convert ordering parameter to actual model field ordering
+        
+        Args:
+            param (str): Ordering parameter from query string
+            
+        Returns:
+            Case: Conditional expression for database ordering
+        """
+        old_param = param
+        descending = param.startswith("-")
+        param = param[1:] if descending else param
+        multiplier = -1 if descending else 1
+
+        diff_values = Category.Difficulty.values
+
+        if param == "difficulty":
+            preferred = Case(
+                *(
+                    When(difficulty=id, then=pos * multiplier)
+                    for pos, id in enumerate(diff_values, start=1)
+                )
+            )
+            return preferred
+        else:
+            return super().get_ordering_value(old_param)
 
 
 class CategoryFilter(FilterSet):
@@ -43,7 +91,7 @@ class CategoryFilter(FilterSet):
     route = CharFilter(field_name="route")
     region = ChoiceFilter(field_name="region", choices=Category.Region.choices)
 
-    ordering = OrderingFilter(
+    ordering = DifficultyOrderingFilter(
         fields=(
             ("shot__game__number", "game"),
             ("shot__order", "shot"),
