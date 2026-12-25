@@ -1792,7 +1792,8 @@ class ModelAdmin(BaseModelAdmin):
         Create a message informing the user that the object doesn't exist
         and return a redirect to the admin index page.
         """
-        msg = _("Your replay was not saved. You may have accidentally uploaded a Spell Practice or Challenge Mode replay.") % {
+        # MARIBEL EDIT: inform user replay was deleted because it is either a duplicate or it was Spell Practice or Challenge Mode
+        msg = _("Your replay was not saved. You may have accidentally uploaded an already existing replay, or a Spell Practice or Challenge Mode replay.") % {
             "name": opts.verbose_name,
             "key": unquote(object_id),
         }

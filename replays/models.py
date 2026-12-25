@@ -318,6 +318,11 @@ def replay_post_save_handler(sender, instance, created, **kwargs):
         instance.score = 0
         Replay.objects.bulk_update([instance], ["score"])
 
+    # block reuploading same run
+    if Replay.objects.filter(category=instance.category, player=instance.player, score=instance.score).exclude(pk=instance.pk):
+        Replay.objects.filter(pk=instance.pk).delete()
+        return
+
     instance.verified = True
     Replay.objects.bulk_update([instance], ["verified"])
 
