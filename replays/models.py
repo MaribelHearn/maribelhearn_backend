@@ -274,6 +274,7 @@ def replay_pre_save_handler(sender, instance, **kwargs):
             higher_scores = higher_scores.count()
             if higher_scores == 0:
                 instance.historical = True
+
     # temporary category to be able to save the replay
     elif instance.category is None or instance.category == "":
         groups = set(instance._current_user.groups.values_list("name", flat=True))
@@ -320,6 +321,7 @@ def replay_post_save_handler(sender, instance, created, **kwargs):
 
     # block reuploading same run
     if Replay.objects.filter(category=instance.category, player=instance.player, score=instance.score).exclude(pk=instance.pk):
+        instance.category = Category.objects.get(code="dummy_lnn") if is_lnn_maintainer else Category.objects.get(code="dummy")
         Replay.objects.filter(pk=instance.pk).delete()
         return
 
