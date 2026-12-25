@@ -287,6 +287,7 @@ def replay_post_save_handler(sender, instance, created, **kwargs):
     if instance.replay == "":
         return
 
+    groups = set(instance._current_user.groups.values_list("name", flat=True))
     is_lnn_maintainer = LNN_MAINTAINERS_GROUP in groups
 
     if os.path.exists("thrpy-parser/node_modules") and instance.category.shot.game.short_name != "EoSD-NC":
@@ -306,7 +307,6 @@ def replay_post_save_handler(sender, instance, created, **kwargs):
 
         # if temporary category, assume LNN for LNN maintainers, otherwise assume Score
         if instance.category == Category.objects.get(code="dummy") or instance.category == Category.objects.get(code="dummy_lnn"):
-            groups = set(instance._current_user.groups.values_list("name", flat=True))
             category_type = "LNN" if is_lnn_maintainer else "Score"
             game = game_name(replay_data["game"])
             diff = difficulty_name(replay_data["difficulty"])
