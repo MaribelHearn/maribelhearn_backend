@@ -47,6 +47,7 @@ class CategoryFilter(FilterSet):
         fields=(
             ("shot__game__number", "game"),
             ("shot__order", "shot"),
+            ("route", "route"),
             ("region", "region"),
         ),
     )
