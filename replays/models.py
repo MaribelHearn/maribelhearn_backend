@@ -238,14 +238,18 @@ class Replay(models.Model):
                 raise ValidationError("The currently saved replay was not found. Please clear the replay first")
             elif self.replay == "" and instance.replay != "" and Path(instance.replay.path).is_file():
                 raise ValidationError("Cannot clear the replay without deleting the run itself")
+        elif self.replay == "":
+            if self.category is None:
+                raise ValidationError("This replay requires a category")
+            elif self.date is None:
+                raise ValidationError("This replay requires a date")
+            elif self.score == 0:
+                raise ValidationError("This replay requires a score")
         else:
             if self.score == 0 and self.category is not None and self.category.shot.game.short_name == "EoSD-NC":
                 raise ValidationError("New Classic replay: please manually set the score")
-            if (self.replay == "" or self.category is not None and self.category.shot.game.short_name == "EoSD-NC") and self.date is None and self.category.region == Category.Region.eastern:
-                raise ValidationError("This replay requires a date")
-
-        if self.replay == "" and self.category is None:
-            raise ValidationError("This replay requires a category")
+            if self.category is not None and self.category.shot.game.short_name == "EoSD-NC" and self.date is None and self.category.region == Category.Region.eastern:
+                raise ValidationError("New Classic replay: please manually set the date")
 
     class Meta:
         indexes = [
